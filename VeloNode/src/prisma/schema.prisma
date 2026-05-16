@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WithdrawalStatus {
+  PENDING
+  PROCESSING
+  SETTLED
+  REJECTED
+}
+
+model User {
+  id          String       @id @default(uuid())
+  email       String       @unique
+  name        String?
+  createdAt   DateTime     @default(now())
+  wallets     Wallet[]
+  deposits    Deposit[]
+  referrals   Referral[]   @relation("referrer")
+  withdrawals Withdrawal[]
+}
+
+model Wallet {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  address   String   @unique
+  provider  String
+  chain     String
+  createdAt DateTime @default(now())
+}
+
+model Deposit {
+  id          String   @id @default(uuid())
+  user        User     @relation(fields: [userId], references: [id])
+  userId      String
+  amount      Float
+  currency    String
+  referrer    User?    @relation("referrer", fields: [referrerId], references: [id])
+  referrerId  String?
+  createdAt   DateTime @default(now())
+  confirmed   Boolean  @default(false)
+}
+
+model Referral {
+  id          String   @id @default(uuid())
+  referrer    User     @relation("referrer", fields: [referrerId], references: [id])
+  referrerId  String
+  referee     User     @relation(fields: [refereeId], references: [id])
+  refereeId   String
+  tier        Int
+  bonus       Float    @default(0)
+  createdAt   DateTime @default(now())
+}
+
+model Withdrawal {
+  id          String           @id @default(uuid())
+  user        User             @relation(fields: [userId], references: [id])
+  userId      String
+  amount      Float
+  currency    String
+  destination String
+  status      WithdrawalStatus @default(PENDING)
+  requestedAt DateTime         @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
